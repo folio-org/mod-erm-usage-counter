@@ -12,12 +12,14 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.niso.schemas.counter.MetricType;
 import org.niso.schemas.counter.PerformanceCounter;
 import org.niso.schemas.counter.Report;
 import org.niso.schemas.counter.ReportItem;
 import org.olf.erm.usage.counter41.Counter4Utils;
+import org.olf.erm.usage.counter41.csv.mapper.MapperException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.supercsv.io.CsvListWriter;
@@ -30,6 +32,7 @@ public abstract class AbstractReportToCsvMapper implements ReportToCsvMapper {
   private final Report report;
   private final List<YearMonth> yearMonths;
   private final Logger log = LoggerFactory.getLogger(this.getClass());
+  private static final String CSV_ERROR_PREFIX = "Cannot convert COUNTER 4 report to CSV: ";
   private static final DateTimeFormatter formatter =
       DateTimeFormatter.ofPattern("MMM-uuuu", Locale.ENGLISH);
 
@@ -134,9 +137,14 @@ public abstract class AbstractReportToCsvMapper implements ReportToCsvMapper {
   /**
    * Returns a CSV representation of the report
    *
-   * @return CSV formatted String
+   * @return CSV formatted String, never {@code null}
+   * @throws MapperException if the report has no reporting period or cannot be written
    */
-  public String toCSV() {
+  public String toCSV() throws MapperException {
+    if (yearMonths.isEmpty()) {
+      throw new MapperException(
+          CSV_ERROR_PREFIX + "no reporting period, the report has no report items with usage");
+    }
     StringWriter stringWriter = new StringWriter();
 
     stringWriter.append(createReportHeader());
@@ -159,9 +167,9 @@ public abstract class AbstractReportToCsvMapper implements ReportToCsvMapper {
 
       beanWriter.flush();
       return stringWriter.toString();
-    } catch (IOException e) {
-      log.error(e.getMessage(), e);
-      return null;
+    } catch (Exception e) {
+      throw new MapperException(
+          CSV_ERROR_PREFIX + Objects.requireNonNullElseGet(e.getMessage(), e::toString), e);
     }
   }
 

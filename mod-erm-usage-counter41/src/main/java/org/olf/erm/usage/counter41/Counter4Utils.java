@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.SerializationUtils;
@@ -70,6 +69,7 @@ public class Counter4Utils {
           entry("PR1", "(?:PR1|Platform Report 1)(?: \\(R4\\))?"));
 
   private static final Logger log = LoggerFactory.getLogger(Counter4Utils.class);
+  private static final String READ_ERROR_PREFIX = "Cannot read COUNTER 4 report: ";
   private static final ReportSplitter reportSplitter = new ReportSplitter();
 
   private Counter4Utils() {}
@@ -117,26 +117,46 @@ public class Counter4Utils {
   }
 
   public static String toXML(String report) {
-    return Optional.ofNullable(fromJSON(report)).map(Counter4Utils::toXML).orElse(null);
+    try {
+      return toXML(fromJSON(report));
+    } catch (ReportParseException e) {
+      log.error(e.getMessage(), e);
+      return null;
+    }
   }
 
-  public static Report fromJSON(String json) {
-    Report result = null;
+  /**
+   * Reads a COUNTER 4 {@link Report} from its JSON representation.
+   *
+   * @param json report as JSON string
+   * @return {@link Report}, never {@code null}
+   * @throws ReportParseException if {@code json} is {@code null}, the JSON literal {@code null}, or
+   *     cannot be read as a {@link Report}; the message gives the reason
+   */
+  public static Report fromJSON(String json) throws ReportParseException {
+    Report result;
     try {
-      result = mapper.readValue(json, Report.class);
-    } catch (java.lang.Exception e) {
-      log.error(e.getMessage(), e);
+      result = json == null ? null : mapper.readValue(json, Report.class);
+    } catch (IOException e) {
+      throw new ReportParseException(READ_ERROR_PREFIX + e.getMessage(), e);
+    }
+    if (result == null) {
+      throw new ReportParseException(READ_ERROR_PREFIX + "no content");
     }
     return result;
   }
 
-  public static String toCSV(Report report) {
-    try {
-      return MapperFactory.createCSVMapper(report).toCSV();
-    } catch (MapperException e) {
-      log.error("Error mapping from Report to CSV: {}", e.getMessage());
-      return null;
-    }
+  /**
+   * Converts a COUNTER 4 {@link Report} to CSV.
+   *
+   * @param report {@link Report}
+   * @return CSV representation of the report, never {@code null}
+   * @throws MapperException if the report is {@code null}, has no version or title, has an
+   *     unsupported title, has no customer, has no reporting period, or cannot be written; the
+   *     message gives the reason
+   */
+  public static String toCSV(Report report) throws MapperException {
+    return MapperFactory.createCSVMapper(report).toCSV();
   }
 
   /**
@@ -312,6 +332,18 @@ public class Counter4Utils {
 
     public ReportSplitException(String message) {
       super(message);
+    }
+  }
+
+  public static class ReportParseException extends java.lang.Exception {
+    private static final long serialVersionUID = 1L;
+
+    public ReportParseException(String message) {
+      super(message);
+    }
+
+    public ReportParseException(String message, Throwable cause) {
+      super(message, cause);
     }
   }
 }

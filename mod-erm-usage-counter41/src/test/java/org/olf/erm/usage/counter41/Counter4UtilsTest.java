@@ -22,6 +22,7 @@ import org.niso.schemas.counter.Report.Customer;
 import org.niso.schemas.counter.ReportItem;
 import org.niso.schemas.sushi.counter.CounterReportResponse;
 import org.olf.erm.usage.counter41.Counter4Utils.ReportMergeException;
+import org.olf.erm.usage.counter41.Counter4Utils.ReportParseException;
 import org.olf.erm.usage.counter41.Counter4Utils.ReportSplitException;
 
 public class Counter4UtilsTest {
@@ -52,7 +53,7 @@ public class Counter4UtilsTest {
   }
 
   @Test
-  public void testConversions() throws IOException {
+  public void testConversions() throws IOException, ReportParseException {
     File file = new File(Resources.getResource("reportJSTOR.xml").getFile());
 
     Report fromXML = JAXB.unmarshal(file, Report.class);
@@ -109,7 +110,7 @@ public class Counter4UtilsTest {
   }
 
   @Test
-  public void testMergeReports() throws ReportMergeException {
+  public void testMergeReports() throws ReportMergeException, ReportParseException {
     Report rep1 = Counter4Utils.fromJSON(new JsonObject(json1).getJsonObject("report").encode());
     Report rep2 = Counter4Utils.fromJSON(new JsonObject(json2).getJsonObject("report").encode());
 
@@ -121,7 +122,7 @@ public class Counter4UtilsTest {
   }
 
   @Test
-  public void testMergeReportsAttributesDontMatch() {
+  public void testMergeReportsAttributesDontMatch() throws ReportParseException {
     Report rep1 = Counter4Utils.fromJSON(new JsonObject(json1).getJsonObject("report").encode());
     Report rep2 =
         Counter4Utils.fromJSON(
@@ -133,7 +134,7 @@ public class Counter4UtilsTest {
   }
 
   @Test
-  public void testMergeReportsInvalidCustomer() {
+  public void testMergeReportsInvalidCustomer() throws ReportParseException {
     Report rep1 = Counter4Utils.fromJSON(new JsonObject(json1).getJsonObject("report").encode());
     Report rep2 = Counter4Utils.fromJSON(new JsonObject(json2).getJsonObject("report").encode());
     rep2.getCustomer().add(new Customer());

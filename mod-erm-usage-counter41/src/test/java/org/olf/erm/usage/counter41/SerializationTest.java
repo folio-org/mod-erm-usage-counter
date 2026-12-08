@@ -9,11 +9,12 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import org.junit.Test;
 import org.niso.schemas.counter.Report;
+import org.olf.erm.usage.counter41.Counter4Utils.ReportParseException;
 
 public class SerializationTest {
 
   @Test
-  public void testSampleReport() throws URISyntaxException {
+  public void testSampleReport() throws URISyntaxException, ReportParseException {
     URI uri = Resources.getResource("reportJSTOR.xml").toURI();
     Report report = JAXB.unmarshal(uri, Report.class);
 
@@ -26,7 +27,8 @@ public class SerializationTest {
   }
 
   @Test
-  public void testSampleReportWithoutFractionalSeconds() throws URISyntaxException {
+  public void testSampleReportWithoutFractionalSeconds()
+      throws URISyntaxException, ReportParseException {
     URI uri = Resources.getResource("reportJSTORwofracSeconds.xml").toURI();
     Report report = JAXB.unmarshal(uri, Report.class);
 
