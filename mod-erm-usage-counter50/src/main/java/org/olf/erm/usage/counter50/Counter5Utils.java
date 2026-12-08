@@ -37,6 +37,7 @@ public class Counter5Utils {
   private static final Logger LOG = LoggerFactory.getLogger(Counter5Utils.class);
 
   private static final List<String> PREFIXES = List.of("PR", "DR", "TR", "IR");
+  private static final String READ_ERROR_PREFIX = "Cannot read COUNTER 5 report: ";
 
   private static final ObjectMapper OBJECT_MAPPER =
       new ObjectMapper()
@@ -176,11 +177,15 @@ public class Counter5Utils {
    *
    * @param header {@link SUSHIReportHeader}
    * @return {@link List} of {@link LocalDate}s containing the header's "Begin_Date" and "End_Date".
-   *     Returns empty list if dates are not present.
+   *     Returns empty list if dates are not present, including when {@code Report_Filters} is
+   *     missing or contains {@code null} entries.
    */
   public static List<LocalDate> getLocalDateFromReportHeader(SUSHIReportHeader header) {
     Objects.requireNonNull(header);
-    List<SUSHIReportHeaderReportFilters> reportFilters = header.getReportFilters();
+    List<SUSHIReportHeaderReportFilters> reportFilters =
+        Optional.ofNullable(header.getReportFilters()).orElse(Collections.emptyList()).stream()
+            .filter(Objects::nonNull)
+            .toList();
 
     Optional<LocalDate> beginDate =
         reportFilters.stream()
@@ -206,15 +211,14 @@ public class Counter5Utils {
    *
    * @param report Counter 5 report. Needs to be either a {@link COUNTERDatabaseReport}, {@link
    *     COUNTERItemReport}, {@link COUNTERPlatformReport} or {@link COUNTERTitleReport}
-   * @return CSV representation of given report.
+   * @return CSV representation of given report, never {@code null}.
+   * @throws MapperException if the report is {@code null} or not one of the classes above, has no
+   *     {@code Report_Header} or {@code Report_ID}, has an unsupported report type, has a missing,
+   *     reversed or invalid {@code Begin_Date}/{@code End_Date}, or cannot be written; the message
+   *     gives the reason
    */
-  public static String toCSV(Object report) {
-    try {
-      return MapperFactory.createReportToCsvMapper(report).toCSV();
-    } catch (MapperException e) {
-      LOG.error("Error mapping from Report to CSV: {}", e.getMessage());
-      return null;
-    }
+  public static String toCSV(Object report) throws MapperException {
+    return MapperFactory.createReportToCsvMapper(report).toCSV();
   }
 
   /**
@@ -223,36 +227,42 @@ public class Counter5Utils {
    * @param json JSON encoded report
    * @return {@link Object} representation of given report. It is an instance of either {@link
    *     COUNTERDatabaseReport}, {@link COUNTERItemReport}, {@link COUNTERPlatformReport} or {@link
-   *     COUNTERTitleReport}.
-   * @throws Counter5UtilsException Throws exception if report cannot be merged to an instance of
-   *     classes specified above.
+   *     COUNTERTitleReport}, never {@code null}.
+   * @throws Counter5UtilsException if {@code json} is {@code null}, cannot be parsed, has no {@code
+   *     Report_Header} or {@code Report_ID}, has an unknown report type, or cannot be read as an
+   *     instance of the classes specified above; the message gives the reason
    */
   public static Object fromJSON(String json) throws Counter5UtilsException {
-    Object result = null;
+    if (json == null) {
+      throw new Counter5UtilsException(READ_ERROR_PREFIX + "no content");
+    }
     try {
-      JsonNode jsonNode = getDefaultObjectMapper().readTree(json);
-      String reportID =
-          jsonNode
-              .get(JSON_PROPERTY_REPORT_HEADER)
-              .get(JSON_PROPERTY_REPORT_I_D)
-              .asText()
-              .toUpperCase();
+      // readValue, unlike readTree, rejects empty content with a parser error
+      JsonNode root = getDefaultObjectMapper().readValue(json, JsonNode.class);
+      JsonNode header = root == null ? null : root.get(JSON_PROPERTY_REPORT_HEADER);
+      if (header == null || !header.isObject()) {
+        throw new Counter5UtilsException(READ_ERROR_PREFIX + "Report_Header missing");
+      }
+      JsonNode reportIdNode = header.get(JSON_PROPERTY_REPORT_I_D);
+      if (reportIdNode == null || !reportIdNode.isTextual() || reportIdNode.asText().isBlank()) {
+        throw new Counter5UtilsException(READ_ERROR_PREFIX + "Report_ID missing");
+      }
+      String reportID = reportIdNode.asText().toUpperCase();
       if (reportID.startsWith("TR")) {
-        result = getDefaultObjectMapper().readValue(json, COUNTERTitleReport.class);
+        return getDefaultObjectMapper().readValue(json, COUNTERTitleReport.class);
       } else if (reportID.startsWith("PR")) {
-        result = getDefaultObjectMapper().readValue(json, COUNTERPlatformReport.class);
+        return getDefaultObjectMapper().readValue(json, COUNTERPlatformReport.class);
       } else if (reportID.startsWith("IR")) {
-        result = getDefaultObjectMapper().readValue(json, COUNTERItemReport.class);
+        return getDefaultObjectMapper().readValue(json, COUNTERItemReport.class);
       } else if (reportID.startsWith("DR")) {
-        result = getDefaultObjectMapper().readValue(json, COUNTERDatabaseReport.class);
+        return getDefaultObjectMapper().readValue(json, COUNTERDatabaseReport.class);
       } else {
         throw new Counter5UtilsException(
             String.format("Error converting report. Unknown report type: %s", reportID));
       }
-    } catch (JsonProcessingException | Counter5UtilsException e) {
-      LOG.error(e.getMessage(), e);
+    } catch (JsonProcessingException e) {
+      throw new Counter5UtilsException(READ_ERROR_PREFIX + e.getMessage(), e);
     }
-    return result;
   }
 
   /**
