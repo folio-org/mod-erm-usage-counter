@@ -68,7 +68,9 @@ class Counter51UtilsFailureTest {
   void writeReportAsCsvOfInvalidJsonNodeThrowsReportValidatorException() throws IOException {
     ObjectNode report = reportWithoutReportId();
 
-    assertThatThrownBy(() -> Counter51Utils.writeReportAsCsv(report, new StringWriter()))
+    StringWriter writer = new StringWriter();
+
+    assertThatThrownBy(() -> Counter51Utils.writeReportAsCsv(report, writer))
         .isExactlyInstanceOf(ReportValidatorException.class)
         .hasMessage(NO_REPORT_ID);
   }
@@ -77,7 +79,9 @@ class Counter51UtilsFailureTest {
   void writeReportAsCsvOfInvalidObjectThrowsReportValidatorException() {
     Object report = Map.of("Report_Header", Map.of());
 
-    assertThatThrownBy(() -> Counter51Utils.writeReportAsCsv(report, new StringWriter()))
+    StringWriter writer = new StringWriter();
+
+    assertThatThrownBy(() -> Counter51Utils.writeReportAsCsv(report, writer))
         .isExactlyInstanceOf(ReportValidatorException.class)
         .hasMessage(NO_REPORT_ID);
   }
@@ -98,9 +102,9 @@ class Counter51UtilsFailureTest {
     String tsv = readSample("TR_sample_r51.tsv");
     String brokenTsv = tsv.replace("Reporting_Period_Total\t", "");
     assertThat(brokenTsv).isNotEqualTo(tsv);
+    StringReader reader = new StringReader(brokenTsv);
 
-    assertThatThrownBy(
-            () -> Counter51Utils.createReportFromCsv(new StringReader(brokenTsv), CSVFormat.TDF))
+    assertThatThrownBy(() -> Counter51Utils.createReportFromCsv(reader, CSVFormat.TDF))
         .isExactlyInstanceOf(ReportProcessingException.class)
         .hasMessage("Error while processing report data")
         .cause()
@@ -131,9 +135,9 @@ class Counter51UtilsFailureTest {
     String invalidTsv =
         tsv.replace("Attributes_To_Show=YOP|Access_Type|Access_Method", "Attributes_To_Show=YOP");
     assertThat(invalidTsv).isNotEqualTo(tsv);
+    StringReader reader = new StringReader(invalidTsv);
 
-    assertThatThrownBy(
-            () -> Counter51Utils.createReportFromCsv(new StringReader(invalidTsv), CSVFormat.TDF))
+    assertThatThrownBy(() -> Counter51Utils.createReportFromCsv(reader, CSVFormat.TDF))
         .isExactlyInstanceOf(ReportValidatorException.class)
         .hasMessage(
             "Expected 'reportAttributes' to be: "
