@@ -7,7 +7,7 @@
 * [MODEUSCNT-77](https://folio-org.atlassian.net/browse/MODEUSCNT-77) Validate beans without cascading during deserialization, fixing validation cost growing quadratically with COUNTER 5.1 report size
 * [MODEUSCNT-75](https://folio-org.atlassian.net/browse/MODEUSCNT-75) *BREAKING* Make the COUNTER 5.0 splitter implementation internal. The package `org.olf.erm.usage.counter50.splitter` is removed; split COUNTER 5.0 reports with `Counter5Utils.split`.
 * [MODEUSCNT-79](https://folio-org.atlassian.net/browse/MODEUSCNT-79) *BREAKING* `fromJSON` and `toCSV` of `Counter4Utils` and `Counter5Utils` throw a checked exception that gives the reason instead of returning null or failing with an NPE. Callers catch it instead of checking for null.
-* [MODEUSCNT-80](https://folio-org.atlassian.net/browse/MODEUSCNT-80) Make the exceptions thrown by `Counter51Utils` public, so that callers can catch them by type: `ReportConverterException`, `ReportValidatorException`, `ReportProcessingException`, `UnknownReportException`, `UnsupportedReportException`, `SplitterException` and `MergerException` in `org.olf.erm.usage.counter51`
+* [MODEUSCNT-80](https://folio-org.atlassian.net/browse/MODEUSCNT-80) Make the exceptions thrown by `Counter51Utils` public, so that callers can catch them by type
 
 ## 6.0.0
 * [MODEUSCNT-61](https://folio-org.atlassian.net/browse/MODEUSCNT-61) Create utility to convert COUNTER 5.1 Master Reports (TSV/CSV/XLSX) to JSON
