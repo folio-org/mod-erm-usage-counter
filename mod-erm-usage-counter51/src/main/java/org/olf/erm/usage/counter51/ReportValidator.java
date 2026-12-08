@@ -143,13 +143,6 @@ class ReportValidator {
     }
   }
 
-  public static class ReportValidatorException extends RuntimeException {
-
-    public ReportValidatorException(String message) {
-      super(message);
-    }
-  }
-
   static class ErrorMessages {
 
     static final String ERR_NO_REPORT_ID = "Could not find 'reportId'";

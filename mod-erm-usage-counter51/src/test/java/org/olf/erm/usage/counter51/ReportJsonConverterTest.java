@@ -20,10 +20,6 @@ import org.apache.commons.csv.CSVFormat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.olf.erm.usage.counter51.ReportJsonConverter.ReportProcessingException;
-import org.olf.erm.usage.counter51.ReportJsonConverter.UnknownReportException;
-import org.olf.erm.usage.counter51.ReportJsonConverter.UnsupportedReportException;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 
 class ReportJsonConverterTest {
 

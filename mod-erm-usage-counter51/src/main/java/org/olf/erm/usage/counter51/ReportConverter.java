@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 import org.olf.erm.usage.counter51.ReportValidator.ValidationResult;
 
 class ReportConverter {
@@ -299,12 +298,5 @@ class ReportConverter {
               }
             });
     return result;
-  }
-
-  static class ReportConverterException extends RuntimeException {
-
-    public ReportConverterException(String message) {
-      super(message);
-    }
   }
 }

@@ -18,10 +18,10 @@ import static org.olf.erm.usage.counter51.JsonProperties.REPORT_FILTERS;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_HEADER;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_ID;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_ITEMS;
+import static org.olf.erm.usage.counter51.MergerException.MSG_ERROR_MERGING_REPORT;
 import static org.olf.erm.usage.counter51.ReportMerger.MSG_PROPERTIES_DO_NOT_MATCH;
-import static org.olf.erm.usage.counter51.ReportMerger.MergerException.MSG_ERROR_MERGING_REPORT;
-import static org.olf.erm.usage.counter51.ReportSplitter.SplitterException.MSG_ERROR_SPLITTING_REPORT;
 import static org.olf.erm.usage.counter51.ReportType.DR;
+import static org.olf.erm.usage.counter51.SplitterException.MSG_ERROR_SPLITTING_REPORT;
 import static org.olf.erm.usage.counter51.TestUtil.assertThatReportLinesAreEqualIgnoringOrder;
 import static org.olf.erm.usage.counter51.TestUtil.getLinesFromString;
 import static org.olf.erm.usage.counter51.TestUtil.getObjectMapper;
@@ -49,7 +49,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.olf.erm.usage.counter51.ReportSplitter.SplitterException;
 
 class Counter51UtilsTest {
 
