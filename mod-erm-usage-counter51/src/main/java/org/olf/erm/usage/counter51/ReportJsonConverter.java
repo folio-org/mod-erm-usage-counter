@@ -17,7 +17,6 @@ import java.util.stream.IntStream;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 import org.olf.erm.usage.counter51.ReportValidator.ValidationResult;
 
 /**
@@ -111,7 +110,7 @@ class ReportJsonConverter {
     // Validate resulting report
     ValidationResult validationResult = reportValidator.validateReport(resultNode, reportType);
     if (!validationResult.isValid()) {
-      throw new ReportValidator.ReportValidatorException(validationResult.getErrorMessage());
+      throw new ReportValidatorException(validationResult.getErrorMessage());
     }
     return resultNode;
   }
@@ -241,24 +240,5 @@ class ReportJsonConverter {
         });
 
     return arrayNode;
-  }
-
-  static class UnknownReportException extends RuntimeException {
-    UnknownReportException(String message) {
-      super(message);
-    }
-  }
-
-  static class UnsupportedReportException extends RuntimeException {
-    UnsupportedReportException(String message) {
-      super(message);
-    }
-  }
-
-  static class ReportProcessingException extends RuntimeException {
-
-    public ReportProcessingException(String message, Throwable cause) {
-      super(message, cause);
-    }
   }
 }

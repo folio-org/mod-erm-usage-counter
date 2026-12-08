@@ -191,13 +191,4 @@ class ReportMerger {
         .put(END_DATE, datePair.getRight());
     return header1;
   }
-
-  static class MergerException extends RuntimeException {
-
-    public static final String MSG_ERROR_MERGING_REPORT = "Error merging report: ";
-
-    public MergerException(Throwable cause) {
-      super(MSG_ERROR_MERGING_REPORT + cause.getMessage(), cause);
-    }
-  }
 }

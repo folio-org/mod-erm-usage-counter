@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 import org.olf.erm.usage.counter51.ReportValidator.ValidationResult;
 
 class ReportCsvConverter {

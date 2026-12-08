@@ -17,13 +17,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.csv.CSVFormat;
-import org.olf.erm.usage.counter51.ReportConverter.ReportConverterException;
-import org.olf.erm.usage.counter51.ReportJsonConverter.ReportProcessingException;
-import org.olf.erm.usage.counter51.ReportJsonConverter.UnknownReportException;
-import org.olf.erm.usage.counter51.ReportJsonConverter.UnsupportedReportException;
-import org.olf.erm.usage.counter51.ReportMerger.MergerException;
-import org.olf.erm.usage.counter51.ReportSplitter.SplitterException;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 import org.olf.erm.usage.counter51.ReportValidator.ValidationResult;
 
 /**
@@ -55,9 +48,9 @@ public class Counter51Utils {
    * @param reportType The type of report to convert to. This determines the structure and
    *     attributes of the resulting report.
    * @return An {@link ObjectNode} representing the converted report.
-   * @throws ReportConverterException if the target report type is not a standard view or if the
-   *     master report is considered invalid according to the target report type.
-   * @throws ReportValidatorException if the report fails validation.
+   * @throws ReportConverterException if the target report type is not a standard view.
+   * @throws ReportValidatorException if the master report is considered invalid according to the
+   *     target report type.
    */
   public static ObjectNode convertReport(ObjectNode report, ReportType reportType) {
     return reportConverter.convert(report, reportType);

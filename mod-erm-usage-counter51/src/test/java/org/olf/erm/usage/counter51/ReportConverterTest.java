@@ -20,8 +20,6 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.olf.erm.usage.counter51.ReportConverter.ReportConverterException;
-import org.olf.erm.usage.counter51.ReportValidator.ReportValidatorException;
 
 class ReportConverterTest {
 
