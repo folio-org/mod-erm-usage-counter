@@ -1,6 +1,7 @@
 package org.olf.erm.usage.counter41.csv.mapper;
 
 import com.google.common.base.Strings;
+import java.util.Objects;
 import org.apache.commons.lang3.ObjectUtils;
 import org.niso.schemas.counter.Report;
 import org.olf.erm.usage.counter41.csv.mapper.csv2report.BR1ToReport;
@@ -44,7 +45,8 @@ public class MapperFactory {
     try {
       return newCSVMapper(report, title, version);
     } catch (RuntimeException e) {
-      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
+      throw new MapperException(
+          CSV_ERROR_PREFIX + Objects.requireNonNullElseGet(e.getMessage(), e::toString), e);
     }
   }
 

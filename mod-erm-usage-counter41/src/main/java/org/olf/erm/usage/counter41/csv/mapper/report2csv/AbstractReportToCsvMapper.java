@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.niso.schemas.counter.MetricType;
 import org.niso.schemas.counter.PerformanceCounter;
@@ -167,7 +168,8 @@ public abstract class AbstractReportToCsvMapper implements ReportToCsvMapper {
       beanWriter.flush();
       return stringWriter.toString();
     } catch (Exception e) {
-      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
+      throw new MapperException(
+          CSV_ERROR_PREFIX + Objects.requireNonNullElseGet(e.getMessage(), e::toString), e);
     }
   }
 

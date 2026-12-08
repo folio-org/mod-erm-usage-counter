@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.olf.erm.usage.counter50.csv.mapper.MapperException;
@@ -232,7 +233,8 @@ abstract class AbstractReportToCsvMapper<T> implements ReportToCsvMapper {
       return stringWriter.toString();
 
     } catch (Exception e) {
-      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
+      throw new MapperException(
+          CSV_ERROR_PREFIX + Objects.requireNonNullElseGet(e.getMessage(), e::toString), e);
     }
   }
 

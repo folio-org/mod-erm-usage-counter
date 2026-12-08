@@ -4,10 +4,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import org.junit.Test;
 import org.olf.erm.usage.counter50.Counter5Utils.Counter5UtilsException;
 import org.olf.erm.usage.counter50.csv.mapper.MapperException;
 import org.openapitools.counter50.model.COUNTERTitleReport;
+import org.openapitools.counter50.model.COUNTERTitleUsage;
+import org.openapitools.counter50.model.SUSHIReportHeader;
+import org.openapitools.counter50.model.SUSHIReportHeaderReportFilters;
 
 public class Counter5UtilsFailureTest {
 
@@ -206,5 +210,36 @@ public class Counter5UtilsFailureTest {
         .isInstanceOf(MapperException.class)
         .hasMessageStartingWith(CSV_ERROR)
         .hasCauseInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  public void toCSVWithFailureWithoutMessageWhileCreatingMapperNamesTheException() {
+    SUSHIReportHeader header =
+        new SUSHIReportHeader() {
+          @Override
+          public List<SUSHIReportHeaderReportFilters> getReportFilters() {
+            throw new IllegalStateException();
+          }
+        }.reportID("TR");
+    COUNTERTitleReport report = new COUNTERTitleReport().reportHeader(header);
+    assertThatThrownBy(() -> Counter5Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessage(CSV_ERROR + "java.lang.IllegalStateException");
+  }
+
+  @Test
+  public void toCSVWithFailureWithoutMessageWhileWritingNamesTheException() throws Exception {
+    COUNTERTitleReport source =
+        titleReport("{\"Report_Header\":{\"Report_ID\":\"TR\"," + PERIOD_2020 + "}}");
+    COUNTERTitleReport report =
+        new COUNTERTitleReport() {
+          @Override
+          public List<COUNTERTitleUsage> getReportItems() {
+            throw new IllegalStateException();
+          }
+        }.reportHeader(source.getReportHeader());
+    assertThatThrownBy(() -> Counter5Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessage(CSV_ERROR + "java.lang.IllegalStateException");
   }
 }

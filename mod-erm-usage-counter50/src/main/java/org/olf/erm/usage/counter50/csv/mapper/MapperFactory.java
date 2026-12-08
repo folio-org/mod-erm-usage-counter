@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.format.DateTimeParseException;
+import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.olf.erm.usage.counter50.Counter5Utils;
 import org.olf.erm.usage.counter50.Counter5Utils.Counter5UtilsException;
@@ -71,7 +72,8 @@ public final class MapperFactory {
       // unsupported report type, rejected by the mapper's constructor
       throw new MapperException(e.getMessage(), e);
     } catch (RuntimeException e) {
-      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
+      throw new MapperException(
+          CSV_ERROR_PREFIX + Objects.requireNonNullElseGet(e.getMessage(), e::toString), e);
     }
   }
 

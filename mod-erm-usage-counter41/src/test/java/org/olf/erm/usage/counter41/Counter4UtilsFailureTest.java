@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.Test;
 import org.niso.schemas.counter.DateRange;
 import org.niso.schemas.counter.Metric;
+import org.niso.schemas.counter.MetricType;
 import org.niso.schemas.counter.PerformanceCounter;
 import org.niso.schemas.counter.Report;
 import org.niso.schemas.counter.Report.Customer;
@@ -149,5 +150,41 @@ public class Counter4UtilsFailureTest {
         .isInstanceOf(MapperException.class)
         .hasMessageStartingWith(CSV_ERROR)
         .hasCauseInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  public void toCSVWithFailureWithoutMessageWhileCreatingMapperNamesTheException() {
+    Customer customer =
+        new Customer() {
+          @Override
+          public List<ReportItem> getReportItems() {
+            throw new IllegalStateException();
+          }
+        };
+    Report report = createReport("Journal Report 1 (R4)");
+    report.setCustomer(List.of(customer));
+    assertThatThrownBy(() -> Counter4Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessage(CSV_ERROR + "java.lang.IllegalStateException");
+  }
+
+  @Test
+  public void toCSVWithFailureWithoutMessageWhileWritingNamesTheException() {
+    DateRange period = new DateRange();
+    period.setBegin(LocalDate.of(2020, 1, 1));
+    period.setEnd(LocalDate.of(2020, 1, 31));
+    PerformanceCounter counter =
+        new PerformanceCounter() {
+          @Override
+          public MetricType getMetricType() {
+            throw new IllegalStateException();
+          }
+        };
+    Metric metric = new Metric();
+    metric.setPeriod(period);
+    metric.getInstance().add(counter);
+    assertThatThrownBy(() -> Counter4Utils.toCSV(createJR1WithPerformance(metric)))
+        .isInstanceOf(MapperException.class)
+        .hasMessage(CSV_ERROR + "java.lang.IllegalStateException");
   }
 }
