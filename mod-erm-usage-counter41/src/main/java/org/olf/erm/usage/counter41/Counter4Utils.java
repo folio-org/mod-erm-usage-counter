@@ -146,13 +146,17 @@ public class Counter4Utils {
     return result;
   }
 
-  public static String toCSV(Report report) {
-    try {
-      return MapperFactory.createCSVMapper(report).toCSV();
-    } catch (MapperException e) {
-      log.error("Error mapping from Report to CSV: {}", e.getMessage());
-      return null;
-    }
+  /**
+   * Converts a COUNTER 4 {@link Report} to CSV.
+   *
+   * @param report {@link Report}
+   * @return CSV representation of the report, never {@code null}
+   * @throws MapperException if the report is {@code null}, has no version or title, has an
+   *     unsupported title, has no customer, has no reporting period, or cannot be written; the
+   *     message gives the reason
+   */
+  public static String toCSV(Report report) throws MapperException {
+    return MapperFactory.createCSVMapper(report).toCSV();
   }
 
   /**
