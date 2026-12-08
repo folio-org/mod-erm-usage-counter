@@ -70,6 +70,8 @@ public final class MapperFactory {
     } catch (IllegalArgumentException e) {
       // unsupported report type, rejected by the mapper's constructor
       throw new MapperException(e.getMessage(), e);
+    } catch (RuntimeException e) {
+      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
     }
   }
 

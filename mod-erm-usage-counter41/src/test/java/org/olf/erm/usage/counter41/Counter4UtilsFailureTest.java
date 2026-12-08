@@ -3,10 +3,17 @@ package org.olf.erm.usage.counter41;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import java.math.BigInteger;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
+import org.niso.schemas.counter.DateRange;
+import org.niso.schemas.counter.Metric;
+import org.niso.schemas.counter.PerformanceCounter;
 import org.niso.schemas.counter.Report;
 import org.niso.schemas.counter.Report.Customer;
+import org.niso.schemas.counter.ReportItem;
 import org.olf.erm.usage.counter41.Counter4Utils.ReportParseException;
 import org.olf.erm.usage.counter41.csv.mapper.MapperException;
 
@@ -96,5 +103,51 @@ public class Counter4UtilsFailureTest {
     assertThatThrownBy(() -> Counter4Utils.toCSV(report))
         .isInstanceOf(MapperException.class)
         .hasMessage(CSV_ERROR + "no reporting period, the report has no report items with usage");
+  }
+
+  @Test
+  public void toCSVWithNullCustomerThrows() {
+    Report report = createReport("Journal Report 1 (R4)");
+    report.setCustomer(Arrays.asList((Customer) null));
+    assertThatThrownBy(() -> Counter4Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessage(CSV_ERROR + "report has no customer");
+  }
+
+  private static Report createJR1WithPerformance(Metric metric) {
+    ReportItem item = new ReportItem();
+    item.setItemName("t");
+    item.getItemPerformance().add(metric);
+    Customer customer = new Customer();
+    customer.getReportItems().add(item);
+    Report report = createReport("Journal Report 1 (R4)");
+    report.setCustomer(List.of(customer));
+    return report;
+  }
+
+  @Test
+  public void toCSVWithItemPerformanceWithoutPeriodThrows() {
+    Report report = createJR1WithPerformance(new Metric());
+    assertThatThrownBy(() -> Counter4Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessageStartingWith(CSV_ERROR)
+        .hasCauseInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  public void toCSVWithInstanceWithoutMetricTypeThrows() {
+    DateRange period = new DateRange();
+    period.setBegin(LocalDate.of(2020, 1, 1));
+    period.setEnd(LocalDate.of(2020, 1, 31));
+    PerformanceCounter counter = new PerformanceCounter();
+    counter.setCount(BigInteger.ONE);
+    Metric metric = new Metric();
+    metric.setPeriod(period);
+    metric.getInstance().add(counter);
+    Report report = createJR1WithPerformance(metric);
+    assertThatThrownBy(() -> Counter4Utils.toCSV(report))
+        .isInstanceOf(MapperException.class)
+        .hasMessageStartingWith(CSV_ERROR)
+        .hasCauseInstanceOf(NullPointerException.class);
   }
 }

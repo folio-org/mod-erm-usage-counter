@@ -166,7 +166,7 @@ public abstract class AbstractReportToCsvMapper implements ReportToCsvMapper {
 
       beanWriter.flush();
       return stringWriter.toString();
-    } catch (IOException e) {
+    } catch (Exception e) {
       throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
     }
   }

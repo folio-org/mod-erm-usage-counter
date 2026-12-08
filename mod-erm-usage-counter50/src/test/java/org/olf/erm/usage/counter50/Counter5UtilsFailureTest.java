@@ -149,6 +149,17 @@ public class Counter5UtilsFailureTest {
   }
 
   @Test
+  public void toCSVWithNullReportFiltersThrows() {
+    for (String filters : new String[] {"null", "[null]"}) {
+      String json = "{\"Report_Header\":{\"Report_ID\":\"TR\",\"Report_Filters\":" + filters + "}}";
+      assertThatThrownBy(() -> Counter5Utils.toCSV(titleReport(json)))
+          .as(filters)
+          .isInstanceOf(MapperException.class)
+          .hasMessageStartingWith(CSV_ERROR + "no reporting period");
+    }
+  }
+
+  @Test
   public void toCSVWithBeginDateAfterEndDateThrows() {
     String json =
         "{\"Report_Header\":{\"Report_ID\":\"TR\",\"Report_Filters\":["

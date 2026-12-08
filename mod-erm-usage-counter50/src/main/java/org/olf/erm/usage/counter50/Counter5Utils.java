@@ -177,11 +177,15 @@ public class Counter5Utils {
    *
    * @param header {@link SUSHIReportHeader}
    * @return {@link List} of {@link LocalDate}s containing the header's "Begin_Date" and "End_Date".
-   *     Returns empty list if dates are not present.
+   *     Returns empty list if dates are not present, including when {@code Report_Filters} is
+   *     missing or contains {@code null} entries.
    */
   public static List<LocalDate> getLocalDateFromReportHeader(SUSHIReportHeader header) {
     Objects.requireNonNull(header);
-    List<SUSHIReportHeaderReportFilters> reportFilters = header.getReportFilters();
+    List<SUSHIReportHeaderReportFilters> reportFilters =
+        Optional.ofNullable(header.getReportFilters()).orElse(Collections.emptyList()).stream()
+            .filter(Objects::nonNull)
+            .toList();
 
     Optional<LocalDate> beginDate =
         reportFilters.stream()

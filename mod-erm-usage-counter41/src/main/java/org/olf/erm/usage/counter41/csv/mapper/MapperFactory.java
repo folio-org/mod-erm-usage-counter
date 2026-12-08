@@ -30,9 +30,8 @@ public class MapperFactory {
    * @param report {@link Report}
    * @return {@link ReportToCsvMapper} for the report's title
    * @throws MapperException if the report is {@code null}, has no version or title, has an
-   *     unsupported title, or has no customer
+   *     unsupported title, has no customer, or its report items cannot be read
    */
-  @SuppressWarnings("squid:S5852")
   public static ReportToCsvMapper createCSVMapper(Report report) throws MapperException {
     if (report == null) {
       throw new MapperException(CSV_ERROR_PREFIX + "no report");
@@ -42,6 +41,16 @@ public class MapperFactory {
     if (Strings.isNullOrEmpty(version) || Strings.isNullOrEmpty(title)) {
       throw new MapperException("Report missing report version and/or title");
     }
+    try {
+      return newCSVMapper(report, title, version);
+    } catch (RuntimeException e) {
+      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
+    }
+  }
+
+  @SuppressWarnings("squid:S5852")
+  private static ReportToCsvMapper newCSVMapper(Report report, String title, String version)
+      throws MapperException {
     if (version.equals("4")) {
       if (title.matches(JR1)) {
         return new JR1(requireCustomer(report));
@@ -64,7 +73,7 @@ public class MapperFactory {
   }
 
   private static Report requireCustomer(Report report) throws MapperException {
-    if (report.getCustomer().isEmpty()) {
+    if (report.getCustomer().isEmpty() || report.getCustomer().get(0) == null) {
       throw new MapperException(CSV_ERROR_PREFIX + "report has no customer");
     }
     return report;
