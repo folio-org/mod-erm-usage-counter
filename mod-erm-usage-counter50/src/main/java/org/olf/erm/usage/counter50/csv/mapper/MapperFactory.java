@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.format.DateTimeParseException;
+import org.apache.commons.lang3.StringUtils;
 import org.olf.erm.usage.counter50.Counter5Utils;
 import org.olf.erm.usage.counter50.Counter5Utils.Counter5UtilsException;
 import org.olf.erm.usage.counter50.csv.mapper.csv2report.CsvToReportMapper;
@@ -58,7 +59,7 @@ public final class MapperFactory {
     if (header == null) {
       throw new MapperException(CSV_ERROR_PREFIX + "Report_Header missing");
     }
-    if (header.getReportID() == null || header.getReportID().isBlank()) {
+    if (StringUtils.isBlank(header.getReportID())) {
       throw new MapperException(CSV_ERROR_PREFIX + "Report_ID missing");
     }
     try {

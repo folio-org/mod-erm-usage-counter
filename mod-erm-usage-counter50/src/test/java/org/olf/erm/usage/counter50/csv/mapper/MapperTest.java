@@ -297,7 +297,7 @@ public class MapperTest {
       COUNTERTitleReport report =
           Counter5Utils.getDefaultObjectMapper().readValue(json, COUNTERTitleReport.class);
 
-      List<String> lines = Counter5Utils.toCSV(report).lines().collect(Collectors.toList());
+      List<String> lines = Counter5Utils.toCSV(report).lines().toList();
 
       assertThat(lines)
           .contains("Reporting_Period,Begin_Date=2020-01-01; End_Date=2020-02-29")
