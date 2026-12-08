@@ -286,5 +286,25 @@ public class MapperTest {
           .isInstanceOf(MapperException.class)
           .hasMessageContaining("unknown name");
     }
+
+    @Test
+    public void testReportToCsvWithoutReportItemsWritesHeaderOnly()
+        throws IOException, MapperException {
+      String json =
+          "{\"Report_Header\":{\"Report_ID\":\"TR\",\"Report_Filters\":["
+              + "{\"Name\":\"Begin_Date\",\"Value\":\"2020-01-01\"},"
+              + "{\"Name\":\"End_Date\",\"Value\":\"2020-02-29\"}]}}";
+      COUNTERTitleReport report =
+          Counter5Utils.getDefaultObjectMapper().readValue(json, COUNTERTitleReport.class);
+
+      List<String> lines = Counter5Utils.toCSV(report).lines().collect(Collectors.toList());
+
+      assertThat(lines)
+          .contains("Reporting_Period,Begin_Date=2020-01-01; End_Date=2020-02-29")
+          .last()
+          .asString()
+          .startsWith("Title,Publisher,")
+          .endsWith(",Metric_Type,Reporting_Period_Total,Jan-2020,Feb-2020");
+    }
   }
 }

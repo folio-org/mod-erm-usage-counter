@@ -3,6 +3,9 @@ package org.olf.erm.usage.counter50.csv.mapper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
+import java.time.format.DateTimeParseException;
+import org.olf.erm.usage.counter50.Counter5Utils;
+import org.olf.erm.usage.counter50.Counter5Utils.Counter5UtilsException;
 import org.olf.erm.usage.counter50.csv.mapper.csv2report.CsvToReportMapper;
 import org.olf.erm.usage.counter50.csv.mapper.csv2report.DRCsvToReport;
 import org.olf.erm.usage.counter50.csv.mapper.csv2report.IRCsvToReport;
@@ -23,12 +26,53 @@ import org.openapitools.counter50.model.COUNTERDatabaseReport;
 import org.openapitools.counter50.model.COUNTERItemReport;
 import org.openapitools.counter50.model.COUNTERPlatformReport;
 import org.openapitools.counter50.model.COUNTERTitleReport;
+import org.openapitools.counter50.model.SUSHIReportHeader;
 
 public final class MapperFactory {
 
+  private static final String CSV_ERROR_PREFIX = "Cannot convert COUNTER 5 report to CSV: ";
+  private static final String NOT_A_REPORT = "Cannot convert to CSV: not a COUNTER 5 report: ";
+
   private MapperFactory() {}
 
+  /**
+   * Creates the CSV mapper for a COUNTER 5 report.
+   *
+   * @param report {@link COUNTERDatabaseReport}, {@link COUNTERItemReport}, {@link
+   *     COUNTERPlatformReport} or {@link COUNTERTitleReport}
+   * @return {@link ReportToCsvMapper} for the report's type
+   * @throws MapperException if the report is {@code null} or not one of the classes above, has no
+   *     {@code Report_Header} or {@code Report_ID}, has an unsupported report type, or has an
+   *     invalid {@code Begin_Date}/{@code End_Date}
+   */
   public static ReportToCsvMapper createReportToCsvMapper(Object report) throws MapperException {
+    if (report == null) {
+      throw new MapperException(NOT_A_REPORT + "null");
+    }
+    SUSHIReportHeader header;
+    try {
+      header = Counter5Utils.getSushiReportHeaderFromReportObject(report);
+    } catch (Counter5UtilsException e) {
+      throw new MapperException(NOT_A_REPORT + report.getClass().getName(), e);
+    }
+    if (header == null) {
+      throw new MapperException(CSV_ERROR_PREFIX + "Report_Header missing");
+    }
+    if (header.getReportID() == null || header.getReportID().isBlank()) {
+      throw new MapperException(CSV_ERROR_PREFIX + "Report_ID missing");
+    }
+    try {
+      return newReportToCsvMapper(report);
+    } catch (DateTimeParseException e) {
+      throw new MapperException(
+          CSV_ERROR_PREFIX + "invalid Begin_Date or End_Date: " + e.getMessage(), e);
+    } catch (IllegalArgumentException e) {
+      // unsupported report type, rejected by the mapper's constructor
+      throw new MapperException(e.getMessage(), e);
+    }
+  }
+
+  private static ReportToCsvMapper newReportToCsvMapper(Object report) throws MapperException {
     if (report instanceof COUNTERTitleReport) {
       COUNTERTitleReport titleReport = (COUNTERTitleReport) report;
       switch (titleReport.getReportHeader().getReportID().toLowerCase()) {

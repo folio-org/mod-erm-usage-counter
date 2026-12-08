@@ -207,15 +207,14 @@ public class Counter5Utils {
    *
    * @param report Counter 5 report. Needs to be either a {@link COUNTERDatabaseReport}, {@link
    *     COUNTERItemReport}, {@link COUNTERPlatformReport} or {@link COUNTERTitleReport}
-   * @return CSV representation of given report.
+   * @return CSV representation of given report, never {@code null}.
+   * @throws MapperException if the report is {@code null} or not one of the classes above, has no
+   *     {@code Report_Header} or {@code Report_ID}, has an unsupported report type, has a missing,
+   *     reversed or invalid {@code Begin_Date}/{@code End_Date}, or cannot be written; the message
+   *     gives the reason
    */
-  public static String toCSV(Object report) {
-    try {
-      return MapperFactory.createReportToCsvMapper(report).toCSV();
-    } catch (MapperException e) {
-      LOG.error("Error mapping from Report to CSV: {}", e.getMessage());
-      return null;
-    }
+  public static String toCSV(Object report) throws MapperException {
+    return MapperFactory.createReportToCsvMapper(report).toCSV();
   }
 
   /**

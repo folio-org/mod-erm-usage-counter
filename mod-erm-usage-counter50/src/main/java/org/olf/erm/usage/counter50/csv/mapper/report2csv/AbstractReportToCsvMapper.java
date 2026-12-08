@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.olf.erm.usage.counter50.csv.mapper.MapperException;
 import org.openapitools.counter50.model.SUSHIOrgIdentifiers.TypeEnum;
 import org.openapitools.counter50.model.SUSHIReportHeader;
 import org.openapitools.counter50.model.SUSHIReportHeaderReportFilters;
@@ -46,6 +47,7 @@ abstract class AbstractReportToCsvMapper<T> implements ReportToCsvMapper {
   static final DateTimeFormatter formatter =
       DateTimeFormatter.ofPattern("MMM-uuuu", Locale.ENGLISH);
   private static final String FORMAT_EQUALS = "%s=%s";
+  private static final String CSV_ERROR_PREFIX = "Cannot convert COUNTER 5 report to CSV: ";
   private static final List<String> SUPPORTED_REPORTS =
       List.of("TR", "TR_B1", "TR_B3", "TR_J1", "TR_J3", "TR_J4", "PR", "IR", "DR", "DR_D1");
   private static final List<String> REMOVE_FROM_FILTERS =
@@ -61,7 +63,9 @@ abstract class AbstractReportToCsvMapper<T> implements ReportToCsvMapper {
   AbstractReportToCsvMapper(SUSHIReportHeader header, List<YearMonth> yearMonths) {
     if (SUPPORTED_REPORTS.stream().noneMatch(s -> s.equalsIgnoreCase(header.getReportID()))) {
       throw new IllegalArgumentException(
-          "Invalid report type. Possible types are " + String.join(", ", SUPPORTED_REPORTS));
+          String.format(
+              "Invalid report type '%s'. Possible types are %s",
+              header.getReportID(), String.join(", ", SUPPORTED_REPORTS)));
     }
     this.yearMonths = yearMonths;
     this.header = header;
@@ -201,13 +205,25 @@ abstract class AbstractReportToCsvMapper<T> implements ReportToCsvMapper {
             });
   }
 
-  public String toCSV() {
+  /**
+   * Returns a CSV representation of the report.
+   *
+   * @return CSV formatted String, never {@code null}
+   * @throws MapperException if the report has no reporting period or cannot be written
+   */
+  public String toCSV() throws MapperException {
+    if (yearMonths.isEmpty()) {
+      throw new MapperException(
+          CSV_ERROR_PREFIX
+              + "no reporting period, Begin_Date or End_Date missing, or Begin_Date after"
+              + " End_Date");
+    }
     StringWriter stringWriter = new StringWriter();
-
-    stringWriter.append(createReportHeader());
 
     try (ICsvMapWriter mapWriter =
         new CsvMapWriter(stringWriter, CsvPreference.STANDARD_PREFERENCE)) {
+      stringWriter.append(createReportHeader());
+
       mapWriter.writeHeader(createFullHeader());
 
       writeItems(mapWriter);
@@ -216,8 +232,7 @@ abstract class AbstractReportToCsvMapper<T> implements ReportToCsvMapper {
       return stringWriter.toString();
 
     } catch (Exception e) {
-      logger.error(e.getMessage(), e);
-      return null;
+      throw new MapperException(CSV_ERROR_PREFIX + e.getMessage(), e);
     }
   }
 
