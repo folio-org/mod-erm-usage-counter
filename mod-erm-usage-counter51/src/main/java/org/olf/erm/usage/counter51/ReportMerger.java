@@ -2,16 +2,24 @@ package org.olf.erm.usage.counter51;
 
 import static org.olf.erm.usage.counter51.JsonProperties.ATTRIBUTE_PERFORMANCE;
 import static org.olf.erm.usage.counter51.JsonProperties.BEGIN_DATE;
-import static org.olf.erm.usage.counter51.JsonProperties.CREATED;
-import static org.olf.erm.usage.counter51.JsonProperties.CREATED_BY;
 import static org.olf.erm.usage.counter51.JsonProperties.END_DATE;
+import static org.olf.erm.usage.counter51.JsonProperties.EXCEPTIONS;
+import static org.olf.erm.usage.counter51.JsonProperties.INSTITUTION_ID;
+import static org.olf.erm.usage.counter51.JsonProperties.INSTITUTION_NAME;
 import static org.olf.erm.usage.counter51.JsonProperties.ITEMS;
 import static org.olf.erm.usage.counter51.JsonProperties.PERFORMANCE;
+import static org.olf.erm.usage.counter51.JsonProperties.REGISTRY_RECORD;
+import static org.olf.erm.usage.counter51.JsonProperties.RELEASE;
+import static org.olf.erm.usage.counter51.JsonProperties.REPORT_ATTRIBUTES;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_FILTERS;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_HEADER;
+import static org.olf.erm.usage.counter51.JsonProperties.REPORT_ID;
 import static org.olf.erm.usage.counter51.JsonProperties.REPORT_ITEMS;
+import static org.olf.erm.usage.counter51.JsonProperties.REPORT_NAME;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.collect.Streams;
 import java.util.Arrays;
@@ -26,9 +34,15 @@ class ReportMerger {
   public static final String MSG_PROPERTIES_DO_NOT_MATCH =
       REPORT_HEADER + " properties do not match";
 
-  private ObjectNode removeHeaderProperties(ObjectNode header) {
-    header.remove(CREATED);
-    header.remove(CREATED_BY);
+  /** Header properties that determine which usage a report contains. */
+  private static final List<String> PROPERTIES_REQUIRED_TO_MATCH =
+      List.of(REPORT_ID, RELEASE, REPORT_ATTRIBUTES, REPORT_FILTERS);
+
+  private static final List<String> PROPERTIES_WITH_SINGLE_VALUE =
+      List.of(INSTITUTION_NAME, REPORT_NAME, REGISTRY_RECORD);
+
+  private ObjectNode retainPropertiesRequiredToMatch(ObjectNode header) {
+    header.retain(PROPERTIES_REQUIRED_TO_MATCH);
     ObjectNode reportFilters = header.withObject(REPORT_FILTERS);
     reportFilters.remove(BEGIN_DATE);
     reportFilters.remove(END_DATE);
@@ -59,7 +73,7 @@ class ReportMerger {
 
     boolean reportsHaveUniformHeaderProperties =
         reportHeaders.stream()
-                .map(this::removeHeaderProperties)
+                .map(this::retainPropertiesRequiredToMatch)
                 .map(ReportValidator::normalize)
                 .distinct()
                 .count()
@@ -69,21 +83,7 @@ class ReportMerger {
     }
   }
 
-  /**
-   * Merges a list of COUNTER reports into a single merged COUNTER report where the merged COUNTER
-   * report contains the combined data of all reports. Provided reports need to
-   *
-   * <ul>
-   *   <li>span a single month only
-   *   <li>have equal <em>Report_Header</em> attributes, except for <em>Created</em>,
-   *       <em>Created_By</em>, <em>Report_Filters.Begin_Date</em> and
-   *       <em>Report_Filters.End_Date</em>
-   * </ul>
-   *
-   * @param reports the list of COUNTER reports to be merged.
-   * @return a merged COUNTER report containing the combined data from all reports.
-   * @throws MergerException if an error occurs during merging.
-   */
+  /** See {@link Counter51Utils#mergeReports(List)}. */
   public ObjectNode mergeReports(List<ObjectNode> reports) {
     try {
       validateReports(reports);
@@ -189,6 +189,43 @@ class ReportMerger {
         .withObject(REPORT_FILTERS)
         .put(BEGIN_DATE, datePair.getLeft())
         .put(END_DATE, datePair.getRight());
+    mergeExceptions(header1, header2);
+    mergeInstitutionIds(header1, header2);
+    PROPERTIES_WITH_SINGLE_VALUE.forEach(property -> replaceIfBlank(header1, header2, property));
     return header1;
+  }
+
+  private void mergeExceptions(ObjectNode header1, ObjectNode header2) {
+    ArrayNode exceptions = mergeDistinct(header1.path(EXCEPTIONS), header2.path(EXCEPTIONS));
+    if (!exceptions.isEmpty()) {
+      header1.set(EXCEPTIONS, exceptions);
+    }
+  }
+
+  private void mergeInstitutionIds(ObjectNode header1, ObjectNode header2) {
+    JsonNode institutionIds2 = header2.path(INSTITUTION_ID);
+    if (institutionIds2.isEmpty()) {
+      return;
+    }
+    ObjectNode institutionIds1 = header1.withObject(INSTITUTION_ID);
+    institutionIds2
+        .properties()
+        .forEach(
+            id ->
+                institutionIds1.set(
+                    id.getKey(), mergeDistinct(institutionIds1.path(id.getKey()), id.getValue())));
+  }
+
+  private ArrayNode mergeDistinct(JsonNode array1, JsonNode array2) {
+    return Stream.of(array1, array2)
+        .flatMap(Streams::stream)
+        .distinct()
+        .collect(JsonNodeFactory.instance::arrayNode, ArrayNode::add, ArrayNode::addAll);
+  }
+
+  private void replaceIfBlank(ObjectNode header1, ObjectNode header2, String property) {
+    if (header1.path(property).asText("").isBlank() && header2.hasNonNull(property)) {
+      header1.set(property, header2.get(property));
+    }
   }
 }

@@ -146,10 +146,15 @@ public class Counter51Utils {
    *
    * <ul>
    *   <li>span a single month only
-   *   <li>have equal <em>Report_Header</em> attributes, except for <em>Created</em>,
-   *       <em>Created_By</em>, <em>Report_Filters.Begin_Date</em> and
-   *       <em>Report_Filters.End_Date</em>
+   *   <li>have equal <em>Report_ID</em>, <em>Release</em>, <em>Report_Attributes</em> and
+   *       <em>Report_Filters</em> in their <em>Report_Header</em>, except for
+   *       <em>Report_Filters.Begin_Date</em> and <em>Report_Filters.End_Date</em>
    * </ul>
+   *
+   * <p>The merged header covers the reporting period of all reports. It contains their distinct
+   * <em>Exceptions</em> and <em>Institution_ID</em> values, and the first value that is not blank
+   * for <em>Institution_Name</em>, <em>Report_Name</em> and <em>Registry_Record</em>. Other
+   * properties are taken from the first report.
    *
    * @param reports the list of COUNTER reports to be merged.
    * @return a merged COUNTER report containing the combined data from all reports.
